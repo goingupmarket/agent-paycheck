@@ -422,6 +422,7 @@ export function createApp(env = process.env) {
   const settings = getX402Settings(env);
   const app = express();
 
+  app.set("trust proxy", true);
   app.use(express.json({ limit: "100kb" }));
   addX402Middleware(app, settings);
 
