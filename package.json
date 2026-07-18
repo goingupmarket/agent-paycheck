@@ -7,15 +7,21 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
-    "print:x402": "node scripts/print-x402-config.js"
+    "print:x402": "node scripts/print-x402-config.js",
+    "buyer:wallet": "node scripts/print-buyer-wallet.js",
+    "buyer:pay": "node scripts/pay-agent-paycheck.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@coinbase/cdp-sdk": "^1.53.0",
+    "@x402/core": "^2.19.0",
     "@x402/evm": "^2.19.0",
     "@x402/express": "^2.19.0",
+    "@x402/fetch": "^2.19.0",
+    "@x402/svm": "^2.19.0",
+    "dotenv": "^17.4.2",
     "express": "^5.2.1"
   }
 }
