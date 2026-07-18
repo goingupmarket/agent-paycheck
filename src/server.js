@@ -259,6 +259,165 @@ function addX402Middleware(app, settings) {
   );
 }
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function renderDocsPage(settings) {
+  const baseUrl = "https://agent-paycheck.onrender.com";
+  const sampleInput = buildX402Routes({
+    ...settings,
+    payTo: settings.payTo || "0x0000000000000000000000000000000000000000"
+  })["POST /v1/check"].extensions.bazaar.info.input.body;
+  const sampleJson = JSON.stringify(sampleInput, null, 2);
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Agent Paycheck</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #172033;
+        --muted: #5d6678;
+        --line: #d9dee8;
+        --panel: #f7f8fb;
+        --accent: #2557d6;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        color: var(--ink);
+        background: #ffffff;
+        line-height: 1.5;
+      }
+      main {
+        width: min(960px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 48px 0 64px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 28px;
+        margin-bottom: 28px;
+      }
+      h1 {
+        font-size: clamp(36px, 6vw, 68px);
+        line-height: 1;
+        margin: 0 0 16px;
+        letter-spacing: 0;
+      }
+      h2 {
+        font-size: 24px;
+        margin: 34px 0 12px;
+      }
+      p {
+        color: var(--muted);
+        font-size: 18px;
+        max-width: 760px;
+      }
+      a { color: var(--accent); }
+      .summary {
+        font-size: 22px;
+        color: var(--ink);
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+        margin: 24px 0;
+      }
+      .fact {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px;
+        background: var(--panel);
+      }
+      .label {
+        color: var(--muted);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        margin-bottom: 6px;
+      }
+      code, pre {
+        font-family: Consolas, Monaco, "Courier New", monospace;
+      }
+      pre {
+        overflow: auto;
+        background: #101828;
+        color: #f8fafc;
+        border-radius: 8px;
+        padding: 18px;
+      }
+      .endpoint {
+        overflow-wrap: anywhere;
+        font-weight: 700;
+      }
+      .note {
+        border-left: 4px solid var(--accent);
+        padding: 12px 16px;
+        background: var(--panel);
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Agent Paycheck</h1>
+        <p class="summary">A tiny paid API that helps AI agents decide whether another x402 endpoint is worth paying before they spend money.</p>
+      </header>
+
+      <section class="facts" aria-label="Service facts">
+        <div class="fact">
+          <div class="label">Paid Endpoint</div>
+          <div class="endpoint">POST /v1/check</div>
+        </div>
+        <div class="fact">
+          <div class="label">Price</div>
+          <div>${escapeHtml(settings.price)}</div>
+        </div>
+        <div class="fact">
+          <div class="label">Network</div>
+          <div>${escapeHtml(settings.network)}</div>
+        </div>
+        <div class="fact">
+          <div class="label">Payment</div>
+          <div>${settings.enabled ? "x402 enabled" : "x402 disabled"}</div>
+        </div>
+      </section>
+
+      <h2>What It Does</h2>
+      <p>Agent Paycheck scores a paid endpoint before an agent pays for it. It returns <code>pay</code>, <code>manual_review</code>, or <code>reject</code> with reasons, warnings, and a recommended maximum price.</p>
+
+      <h2>Use It</h2>
+      <p class="endpoint">${baseUrl}/v1/check</p>
+      <pre><code>curl -X POST ${baseUrl}/v1/check \\
+  -H "content-type: application/json" \\
+  -d '${escapeHtml(JSON.stringify(sampleInput))}'</code></pre>
+
+      <h2>Sample Input</h2>
+      <pre><code>${escapeHtml(sampleJson)}</code></pre>
+
+      <h2>Discovery</h2>
+      <p>Machine-readable metadata is available at <a href="/.well-known/agent-paycheck.json">/.well-known/agent-paycheck.json</a>. Health check is available at <a href="/health">/health</a>.</p>
+
+      <p class="note">This is meant to be a cheap guardrail in front of agent-to-agent payments, not a guarantee that any endpoint is safe or valuable.</p>
+    </main>
+  </body>
+</html>`;
+}
+
 export function createApp(env = process.env) {
   const settings = getX402Settings(env);
   const app = express();
@@ -266,16 +425,8 @@ export function createApp(env = process.env) {
   app.use(express.json({ limit: "100kb" }));
   addX402Middleware(app, settings);
 
-  app.get("/", (_req, res) => {
-    res.json({
-      name: "Agent Paycheck",
-      description: "Pre-payment risk and usefulness checks for AI agents calling paid endpoints.",
-      paid_endpoint: "POST /v1/check",
-      x402_enabled: settings.enabled,
-      price: settings.price,
-      network: settings.network,
-      metadata: "/.well-known/agent-paycheck.json"
-    });
+  app.get(["/", "/docs"], (_req, res) => {
+    res.type("html").send(renderDocsPage(settings));
   });
 
   app.get("/health", (_req, res) => {
