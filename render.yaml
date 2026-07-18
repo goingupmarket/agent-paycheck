@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: agent-paycheck
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: X402_PAY_TO
+        value: 0x3772E91C287B7bE00a67Cfb2A72CC5Fb5958af06
+      - key: X402_NETWORK
+        value: eip155:8453
+      - key: X402_PRICE
+        value: "$0.002"
+      - key: X402_FACILITATOR_URL
+        value: https://x402.org/facilitator

@@ -1,0 +1,20 @@
+{
+  "name": "agent-paycheck",
+  "version": "0.1.0",
+  "description": "Pre-payment risk and usefulness checks for AI agents calling paid x402 endpoints.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test",
+    "print:x402": "node scripts/print-x402-config.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@x402/evm": "^2.19.0",
+    "@x402/express": "^2.19.0",
+    "express": "^5.2.1"
+  }
+}
