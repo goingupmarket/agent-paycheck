@@ -16,4 +16,6 @@ services:
       - key: X402_PRICE
         value: "$0.002"
       - key: X402_FACILITATOR_URL
-        value: https://x402.org/facilitator
+        value: https://api.cdp.coinbase.com/platform/v2/x402
+      - key: CDP_BEARER_TOKEN
+        sync: false

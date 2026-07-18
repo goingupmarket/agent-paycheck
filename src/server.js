@@ -123,7 +123,8 @@ export function getX402Settings(env = process.env) {
     payTo: env.X402_PAY_TO || "",
     network: env.X402_NETWORK || DEFAULT_NETWORK,
     price: env.X402_PRICE || DEFAULT_PRICE,
-    facilitatorUrl: env.X402_FACILITATOR_URL || DEFAULT_FACILITATOR_URL
+    facilitatorUrl: env.X402_FACILITATOR_URL || DEFAULT_FACILITATOR_URL,
+    cdpBearerToken: env.CDP_BEARER_TOKEN || ""
   };
 }
 
@@ -155,13 +156,13 @@ export function buildX402Routes(settings = getX402Settings()) {
         },
         inputSchema: {
           properties: {
-            endpoint_url: { type: "string", format: "uri" },
+            endpoint_url: { type: "string" },
             task: { type: "string" },
             price_usd: { type: ["number", "string"] },
             max_budget_usd: { type: ["number", "string"] },
             input_schema: { type: "object" },
             output_schema: { type: "object" },
-            openapi_url: { type: "string", format: "uri" },
+            openapi_url: { type: "string" },
             recent_activity: { type: "object" },
             successful_settlements: { type: ["number", "object"] },
             source_reputation: { type: "object" }
@@ -201,7 +202,18 @@ export function buildX402Routes(settings = getX402Settings()) {
 function addX402Middleware(app, settings) {
   if (!settings.enabled) return;
 
-  const facilitatorClient = withBazaar(new HTTPFacilitatorClient({ url: settings.facilitatorUrl }));
+  const facilitatorConfig = { url: settings.facilitatorUrl };
+
+  if (settings.cdpBearerToken) {
+    facilitatorConfig.createAuthHeaders = async () => ({
+      verify: { Authorization: `Bearer ${settings.cdpBearerToken}` },
+      settle: { Authorization: `Bearer ${settings.cdpBearerToken}` },
+      supported: { Authorization: `Bearer ${settings.cdpBearerToken}` },
+      bazaar: { Authorization: `Bearer ${settings.cdpBearerToken}` }
+    });
+  }
+
+  const facilitatorClient = withBazaar(new HTTPFacilitatorClient(facilitatorConfig));
   const resourceServer = new x402ResourceServer(facilitatorClient).register(
     settings.network,
     new ExactEvmScheme()
@@ -213,7 +225,7 @@ function addX402Middleware(app, settings) {
       resourceServer,
       { appName: "Agent Paycheck", testnet: settings.network !== "eip155:8453" },
       undefined,
-      false
+      true
     )
   );
 }
@@ -290,4 +302,3 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`x402 payments ${settings.enabled ? "enabled" : "disabled"} (${settings.network}, ${settings.price})`);
   });
 }
-
