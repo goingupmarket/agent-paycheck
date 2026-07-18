@@ -17,5 +17,7 @@ services:
         value: "$0.002"
       - key: X402_FACILITATOR_URL
         value: https://api.cdp.coinbase.com/platform/v2/x402
-      - key: CDP_BEARER_TOKEN
+      - key: CDP_API_KEY_ID
+        sync: false
+      - key: CDP_API_KEY_SECRET
         sync: false

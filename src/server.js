@@ -3,6 +3,7 @@ import { paymentMiddleware, x402ResourceServer } from "@x402/express";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { declareDiscoveryExtension, withBazaar } from "@x402/extensions/bazaar";
+import { generateJwt } from "@coinbase/cdp-sdk/auth";
 
 const PORT = Number(process.env.PORT || 4027);
 const DEFAULT_FACILITATOR_URL = "https://x402.org/facilitator";
@@ -124,6 +125,8 @@ export function getX402Settings(env = process.env) {
     network: env.X402_NETWORK || DEFAULT_NETWORK,
     price: env.X402_PRICE || DEFAULT_PRICE,
     facilitatorUrl: env.X402_FACILITATOR_URL || DEFAULT_FACILITATOR_URL,
+    cdpApiKeyId: env.CDP_API_KEY_ID || "",
+    cdpApiKeySecret: env.CDP_API_KEY_SECRET || "",
     cdpBearerToken: env.CDP_BEARER_TOKEN || ""
   };
 }
@@ -204,7 +207,33 @@ function addX402Middleware(app, settings) {
 
   const facilitatorConfig = { url: settings.facilitatorUrl };
 
-  if (settings.cdpBearerToken) {
+  if (settings.cdpApiKeyId && settings.cdpApiKeySecret) {
+    const facilitatorUrl = new URL(settings.facilitatorUrl);
+    const authFor = async (operation) => {
+      const operationConfig = {
+        supported: { method: "GET", path: "/supported" },
+        verify: { method: "POST", path: "/verify" },
+        settle: { method: "POST", path: "/settle" },
+        bazaar: { method: "GET", path: "/discovery/resources" }
+      }[operation];
+      const jwt = await generateJwt({
+        apiKeyId: settings.cdpApiKeyId,
+        apiKeySecret: settings.cdpApiKeySecret,
+        requestMethod: operationConfig.method,
+        requestHost: facilitatorUrl.host,
+        requestPath: `${facilitatorUrl.pathname.replace(/\/+$/, "")}${operationConfig.path}`,
+        expiresIn: 120
+      });
+      return { Authorization: `Bearer ${jwt}` };
+    };
+
+    facilitatorConfig.createAuthHeaders = async () => ({
+      verify: await authFor("verify"),
+      settle: await authFor("settle"),
+      supported: await authFor("supported"),
+      bazaar: await authFor("bazaar")
+    });
+  } else if (settings.cdpBearerToken) {
     facilitatorConfig.createAuthHeaders = async () => ({
       verify: { Authorization: `Bearer ${settings.cdpBearerToken}` },
       settle: { Authorization: `Bearer ${settings.cdpBearerToken}` },
