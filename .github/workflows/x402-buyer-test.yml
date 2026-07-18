@@ -1,0 +1,34 @@
+name: x402 buyer test
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Choose wallet to print the buyer address, or pay to make one paid call"
+        required: true
+        default: wallet
+        type: choice
+        options:
+          - wallet
+          - pay
+
+jobs:
+  buyer-test:
+    runs-on: ubuntu-latest
+    env:
+      CDP_API_KEY_ID: ${{ secrets.CDP_API_KEY_ID }}
+      CDP_API_KEY_SECRET: ${{ secrets.CDP_API_KEY_SECRET }}
+      CDP_WALLET_SECRET: ${{ secrets.CDP_WALLET_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Print buyer wallet address
+        if: inputs.mode == 'wallet'
+        run: npm run buyer:wallet
+      - name: Make paid Agent Paycheck call
+        if: inputs.mode == 'pay'
+        run: npm run buyer:pay
