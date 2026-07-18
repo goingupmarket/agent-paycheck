@@ -75,3 +75,33 @@ test("serves the check endpoint over HTTP when payments are disabled", async () 
     });
   }
 });
+
+test("returns payment required when x402 is enabled and payment is missing", async () => {
+  const app = createApp({
+    X402_PAY_TO: "0x3772E91C287B7bE00a67Cfb2A72CC5Fb5958af06",
+    X402_NETWORK: "eip155:84532",
+    X402_PRICE: "$0.002",
+    X402_FACILITATOR_URL: "https://x402.org/facilitator"
+  });
+  const server = app.listen(0);
+
+  try {
+    const { port } = server.address();
+    const response = await fetch(`http://127.0.0.1:${port}/v1/check`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        endpoint_url: "https://example.com/x402/search",
+        task: "check product availability",
+        price_usd: 0.002,
+        max_budget_usd: 0.01
+      })
+    });
+
+    assert.equal(response.status, 402);
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+});
